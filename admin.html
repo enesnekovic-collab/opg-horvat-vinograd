@@ -230,8 +230,8 @@
       <h1>Administracija vlasnika</h1>
       <p>Unesite administratorski PIN za upravljanje terminima, evidencijom gostiju, Google tablicom i obavijestima.</p>
       <form id="pinForm" style="margin-top: 1.35rem; display: flex; flex-direction: column; gap: 0.85rem;">
-        <input id="pinInput" type="password" class="input" placeholder="Unesite PIN (zadano: 2026)" style="text-align: center; letter-spacing: 0.25em; font-size: 1.05rem;" required />
-        <div id="pinErr" style="display: none; font-size: 0.8rem; color: #fda4af;">Pogrešan PIN. Pokušajte ponovno (zadani PIN: 2026).</div>
+        <input id="pinInput" type="password" class="input" placeholder="Unesite PIN" style="text-align: center; letter-spacing: 0.25em; font-size: 1.05rem;" required />
+        <div id="pinErr" style="display: none; font-size: 0.8rem; color: #fda4af;">Pogrešan PIN. Pokušajte ponovno.</div>
         <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem;">Otključaj administraciju →</button>
         <a href="./index.html" class="btn btn-ghost" style="width: 100%; padding: 0.68rem;">← Natrag na javnu stranicu</a>
       </form>
@@ -359,7 +359,7 @@
           </summary>
           <div class="grid-2" style="margin-top: 0.85rem;">
             <div class="field">
-              <label for="adminPinInput">Novi Admin PIN (trenutno zadano: 2026)</label>
+              <label for="adminPinInput">Novi Admin PIN</label>
               <input id="adminPinInput" type="text" class="input" placeholder="Unesite novi PIN (min. 4 znaka)" />
             </div>
             <button type="button" class="btn btn-ghost" id="savePinBtn" style="padding: 0.7rem 1rem;">Promijeni PIN</button>
@@ -503,7 +503,7 @@
       'use strict';
 
       const STORAGE_KEY = 'opg_horvat_vineyard_v3';
-      const ADMIN_PIN_KEY = 'opg_horvat_admin_pin_v1';
+      const ADMIN_PIN_KEY = 'opg_horvat_admin_pin_v2';
       const ADMIN_SESSION_KEY = 'opg_horvat_admin_unlocked';
 
       function generateDefaultSlotsThroughNextYear() {
@@ -586,7 +586,7 @@
 
       /* PIN Gate */
       function getSavedPin() {
-        try { return localStorage.getItem(ADMIN_PIN_KEY) || '2026'; } catch (e) { return '2026'; }
+        try { return localStorage.getItem(ADMIN_PIN_KEY) || '224889'; } catch (e) { return '224889'; }
       }
       const pinGate = document.getElementById('pinGate');
       try {
