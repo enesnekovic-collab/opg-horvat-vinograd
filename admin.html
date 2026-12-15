@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPG Horvat — Administracija &amp; Evidencija prijava</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy-950: #131e35;
+      --navy-900: #1e3254;
+      --navy-800: #243d68;
+      --navy-700: #28477c;
+      --navy-400: #6693ca;
+      --navy-300: #9dbbdf;
+      --navy-200: #cad9ef;
+      --navy-100: #e8eef7;
+      --navy-50:  #f4f7fb;
+      --gold-400: #dbaa37;
+      --gold-300: #e4c45b;
+      --gold-200: #efdd96;
+      --emerald:  #34d399;
+      --rose:     #fb7185;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 9999px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-family: var(--font-sans); background: var(--navy-950); color: var(--navy-100); -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; line-height: 1.55; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    .container { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 1.5rem; }
+    .text-gradient-gold {
+      background: linear-gradient(90deg, var(--gold-300), var(--gold-400), var(--gold-200));
+      -webkit-background-clip: text; background-clip: text; color: transparent; font-style: italic;
+    }
+
+    /* Admin Header */
+    .admin-nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(19, 30, 53, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(40, 71, 124, 0.55);
+      padding-block: 0.9rem;
+    }
+    .admin-nav-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid rgba(219, 170, 55, 0.4);
+      background: rgba(30, 50, 84, 0.7);
+      display: grid; place-items: center; color: var(--gold-300);
+    }
+    .brand-name { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 600; color: var(--navy-50); display: block; line-height: 1.1; }
+    .brand-sub { font-size: 0.65rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-300); }
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      border-radius: var(--radius-pill); font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; padding: 0.55rem 1.1rem;
+      transition: all 0.2s ease; white-space: nowrap;
+    }
+    .btn-primary { background: var(--gold-400); color: var(--navy-950); }
+    .btn-primary:hover { background: var(--gold-300); transform: translateY(-1px); }
+    .btn-outline-gold { background: transparent; border-color: rgba(219, 170, 55, 0.6); color: var(--gold-300); }
+    .btn-outline-gold:hover { background: var(--gold-400); color: var(--navy-950); }
+    .btn-ghost { background: rgba(30, 50, 84, 0.55); border-color: rgba(157, 187, 223, 0.35); color: var(--navy-100); }
+    .btn-ghost:hover { border-color: rgba(219, 170, 55, 0.6); color: var(--gold-300); }
+    .btn-danger-ghost {
+      background: transparent; border: 1px solid rgba(251, 113, 133, 0.4); color: #fda4af;
+      padding: 0.32rem 0.72rem; border-radius: var(--radius-pill); font-size: 0.75rem; cursor: pointer;
+    }
+    .btn-danger-ghost:hover { background: rgba(251, 113, 133, 0.16); border-color: rgba(251, 113, 133, 0.75); }
+
+    /* Gate Lock Screen */
+    .pin-gate {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at 50% 35%, rgba(30, 50, 84, 0.96), var(--navy-950) 75%);
+      display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+    }
+    .pin-gate.unlocked { display: none; }
+    .pin-card {
+      width: 100%; max-width: 420px; border-radius: var(--radius-lg);
+      border: 1px solid rgba(219, 170, 55, 0.38);
+      background: rgba(19, 30, 53, 0.96);
+      padding: 2rem; text-align: center;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+    }
+    .pin-card h1 { font-family: var(--font-serif); font-size: 1.65rem; color: var(--navy-50); margin-top: 0.75rem; }
+    .pin-card p { font-size: 0.86rem; color: var(--navy-300); margin-top: 0.5rem; }
+
+    /* Sections */
+    main { padding-block: 2.25rem 4rem; }
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+    .page-head h1 { font-family: var(--font-serif); font-size: clamp(1.75rem, 3.5vw, 2.5rem); color: var(--navy-50); line-height: 1.15; }
+    .eyebrow { font-size: 0.72rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold-300); font-weight: 600; }
+
+    /* KPI */
+    .kpi-grid { margin-top: 1.75rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    @media (min-width: 820px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card {
+      border-radius: var(--radius-md); border: 1px solid rgba(40, 71, 124, 0.65);
+      background: rgba(30, 50, 84, 0.56); padding: 1.2rem 1.3rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--navy-300); }
+    .kpi-value { margin-top: 0.3rem; font-family: var(--font-serif); font-size: 1.85rem; font-weight: 600; color: var(--navy-50); line-height: 1; }
+    .kpi-value.gold { color: var(--gold-300); }
+
+    /* Cards & Panels */
+    .panel {
+      margin-top: 1.75rem; border-radius: var(--radius-lg);
+      border: 1px solid rgba(40, 71, 124, 0.65);
+      background: rgba(30, 50, 84, 0.56); overflow: hidden;
+      box-shadow: 0 22px 45px -20px rgba(6, 12, 26, 0.75);
+    }
+    .panel-pad { padding: 1.4rem 1.5rem; }
+    .panel-toolbar {
+      padding: 1.15rem 1.5rem; border-bottom: 1px solid rgba(40, 71, 124, 0.55);
+      background: rgba(19, 30, 53, 0.4);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+    }
+    .panel-toolbar h2 { font-family: var(--font-serif); font-size: 1.22rem; color: var(--navy-50); }
+    .panel-toolbar p { font-size: 0.8rem; color: var(--navy-300); }
+
+    /* Forms */
+    .field { display: flex; flex-direction: column; gap: 0.4rem; }
+    .field label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--navy-200); }
+    .input {
+      width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--navy-700);
+      background: rgba(19, 30, 53, 0.8); padding: 0.68rem 0.9rem; font-size: 0.88rem; color: var(--navy-50);
+    }
+    .input:focus { outline: none; border-color: var(--gold-400); }
+    select.input option { background: var(--navy-950); color: var(--navy-50); }
+    .grid-4 { display: grid; gap: 0.85rem; align-items: end; }
+    @media (min-width: 860px) { .grid-4 { grid-template-columns: 1.3fr 1.1fr auto auto; } }
+    .grid-2 { display: grid; gap: 0.85rem; align-items: end; }
+    @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr auto; } }
+    .grid-3 { display: grid; gap: 0.75rem; }
+    @media (min-width: 720px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+    .checkbox-row { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.84rem; color: var(--navy-200); cursor: pointer; }
+    .checkbox-row input { margin-top: 3px; accent-color: var(--gold-400); width: 16px; height: 16px; }
+
+    /* Tables */
+    .table-scroll { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; min-width: 760px; }
+    thead th {
+      padding: 0.85rem 1.2rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--navy-300); background: rgba(19, 30, 53, 0.45);
+      border-bottom: 1px solid rgba(40, 71, 124, 0.6); white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid rgba(40, 71, 124, 0.35); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(36, 61, 104, 0.42); }
+    td { padding: 0.9rem 1.2rem; font-size: 0.86rem; color: var(--navy-100); vertical-align: middle; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.24rem 0.68rem; border-radius: var(--radius-pill); font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-open { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .status-open .status-dot { background: #34d399; }
+    .status-low { background: rgba(245, 158, 11, 0.15); color: var(--gold-200); border: 1px solid rgba(219, 170, 55, 0.45); }
+    .status-low .status-dot { background: var(--gold-400); }
+    .status-full { background: rgba(251, 113, 133, 0.12); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.35); }
+    .status-full .status-dot { background: #fb7185; }
+
+    .notify-result-box {
+      display: none; margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: var(--radius-sm);
+      font-size: 0.84rem; border: 1px solid rgba(40, 71, 124, 0.6); background: rgba(19, 30, 53, 0.72);
+    }
+    .notify-result-box.visible { display: block; }
+    .notify-result-box.is-ok { border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.12); color: #d1fae5; }
+    .notify-result-box.is-warn { border-color: rgba(219, 170, 55, 0.5); background: rgba(219, 170, 55, 0.12); color: var(--gold-200); }
+    .notify-result-box.is-err { border-color: rgba(251, 113, 133, 0.5); background: rgba(251, 113, 133, 0.12); color: #ffe4e6; }
+
+    .email-log-list { margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 170px; overflow-y: auto; }
+    .email-log-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0.48rem 0.75rem; border-radius: var(--radius-sm);
+      background: rgba(19, 30, 53, 0.55); border: 1px solid rgba(40, 71, 124, 0.45); font-size: 0.78rem; color: var(--navy-200);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 150; background: rgba(8, 14, 28, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 1.25rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 520px; border-radius: var(--radius-lg);
+      border: 1px solid rgba(219, 170, 55, 0.35); background: var(--navy-950); padding: 1.65rem;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.15rem; }
+    .modal-head h3 { font-family: var(--font-serif); font-size: 1.35rem; color: var(--navy-50); }
+    .modal-close {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--navy-700);
+      background: var(--navy-900); color: var(--navy-200); cursor: pointer;
+    }
+
+    .toast {
+      position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 300;
+      border-radius: var(--radius-md); border: 1px solid rgba(219, 170, 55, 0.45);
+      background: rgba(19, 30, 53, 0.96); color: var(--navy-50); padding: 0.8rem 1.15rem;
+      font-size: 0.85rem; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+      transform: translateY(130%); opacity: 0; transition: all 0.28s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- PIN zaštita za administraciju -->
+  <div class="pin-gate" id="pinGate">
+    <div class="pin-card">
+      <div class="eyebrow">OPG Horvat • Privatna zona</div>
+      <h1>Administracija vlasnika</h1>
+      <p>Unesite administratorski PIN za upravljanje terminima, evidencijom gostiju, Google tablicom i Stripe postavkama.</p>
+      <form id="pinForm" style="margin-top: 1.35rem; display: flex; flex-direction: column; gap: 0.85rem;">
+        <input id="pinInput" type="password" class="input" placeholder="Unesite PIN (zadano: 2026)" style="text-align: center; letter-spacing: 0.25em; font-size: 1.05rem;" required />
+        <div id="pinErr" style="display: none; font-size: 0.8rem; color: #fda4af;">Pogrešan PIN. Pokušajte ponovno (zadani PIN: 2026).</div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem;">Otključaj administraciju →</button>
+        <a href="./index.html" class="btn btn-ghost" style="width: 100%; padding: 0.68rem;">← Natrag na javnu stranicu</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- Navigacija -->
+  <nav class="admin-nav">
+    <div class="container admin-nav-inner">
+      <div class="brand">
+        <span class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22v-7"/><path d="M9 22h6"/><path d="M17 3H7l-1 6a6 6 0 0 0 12 0l-1-6Z"/></svg>
+        </span>
+        <div>
+          <span class="brand-name">OPG Horvat — Admin</span>
+          <span class="brand-sub">Upravljanje vinogradom</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <a href="./index.html" class="btn btn-ghost">Otvori javnu stranicu ↗</a>
+        <a href="https://docs.google.com/spreadsheets/d/1GjPsWpjPVytg-3CxZP4HPIrax4zzqWjwy37J8g46SJo/edit" target="_blank" rel="noopener" class="btn btn-outline-gold">Google tablica ↗</a>
+        <button type="button" class="btn btn-primary" id="openNewSlotModalBtn">+ Dodaj termin</button>
+        <button type="button" class="btn btn-ghost" id="lockAdminBtn" title="Zaključaj administraciju">Zaključaj</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Nadzorna ploča vlasnika</span>
+        <h1>Termini, prijave i <span class="text-gradient-gold">postavke.</span></h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+        <button type="button" class="btn btn-outline-gold" id="exportCsvBtn">Izvezi prijave (CSV)</button>
+        <button type="button" class="btn btn-ghost" id="resetDemoBtn">Resetiraj demo podatke</button>
+      </div>
+    </div>
+
+    <!-- KPI -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Slobodni termini</div>
+          <div class="kpi-value gold" id="kpiOpenSlots">0</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Zauzeti termini</div>
+          <div class="kpi-value" id="kpiLockedSlots">0</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Ukupno prijava</div>
+          <div class="kpi-value" id="kpiTotalBookings">0</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Ukupno gostiju</div>
+          <div class="kpi-value" id="kpiBookedGuests">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POSTAVKE: E-MAIL, GOOGLE SHEETS, STRIPE & PIN -->
+    <section class="panel panel-pad">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.15rem;">
+        <div>
+          <h2 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--navy-50);">Postavke sustava (E-mail, Google Sheets, Stripe &amp; pravila)</h2>
+          <p style="font-size: 0.82rem; color: var(--navy-300);">Ove postavke vidi samo vlasnik — javna stranica (<code>index.html</code>) ih automatski poštuje u pozadini.</p>
+        </div>
+        <span class="status-badge status-open" id="ownerAlertStatusBadge">
+          <span class="status-dot"></span> Povezano
+        </span>
+      </div>
+
+      <form id="ownerSettingsForm" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="grid-4">
+          <div class="field">
+            <label for="ownerEmailInput">E-mail vlasnika za obavijesti *</label>
+            <input id="ownerEmailInput" type="email" class="input" required />
+          </div>
+
+          <div class="field">
+            <label for="ownerEmailProvider">Način slanja obavijesti</label>
+            <select id="ownerEmailProvider" class="input">
+              <option value="google_sheets">Google Sheets + Automatski e-mail (Apps Script)</option>
+              <option value="web3forms">Web3Forms (API ključ)</option>
+              <option value="formsubmit">FormSubmit (https)</option>
+              <option value="mailto">Lokalni mail program (mailto:)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="padding: 0.72rem 1.25rem;">Spremi postavke</button>
+          <button type="button" class="btn btn-outline-gold" id="sendTestEmailBtn" style="padding: 0.72rem 1.25rem;">Pošalji test</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="googleSheetsUrlInput">Google Sheets Web App URL</label>
+            <input id="googleSheetsUrlInput" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <button type="button" class="btn btn-outline-gold" id="testSheetsBtn" style="padding: 0.72rem 1.1rem;">Testiraj Google Sheets</button>
+        </div>
+
+        <div class="field" id="web3formsKeyRow" style="display: none;">
+          <label for="web3formsKeyInput">Web3Forms Access Key</label>
+          <input id="web3formsKeyInput" type="text" class="input" placeholder="Zalijepite Access Key" />
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.55rem; padding-top: 0.35rem;">
+          <label class="checkbox-row">
+            <input type="checkbox" id="lockOnSingleBookingCheck" checked />
+            <span><strong>Zaključaj cijeli termin nakon jedne prijave</strong> (kad se gost prijavi, termin postaje Zauzeto za sve ostale)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="requireStripePaymentCheck" checked />
+            <span><strong>Zahtijevaj Stripe plaćanje prije potvrde</strong> (termin se zaključava i šalje e-mail tek nakon uspješnog plaćanja)</span>
+          </label>
+        </div>
+
+        <details style="border-radius: var(--radius-sm); border: 1px solid rgba(40, 71, 124, 0.55); background: rgba(19, 30, 53, 0.45); padding: 0.75rem 1rem;">
+          <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--gold-200);">
+            Stripe Payment Linkovi &amp; promjena admin PIN-a
+          </summary>
+          <p style="font-size: 0.78rem; color: var(--navy-300); margin: 0.55rem 0 0.8rem;">
+            Ako ostavite linkove prazne, koristi se ugrađeni Stripe Test Mode (kartica <code>4242 4242 4242 4242</code>). Za prave Stripe linkove postavite povratni URL na <code>https://enesnekovic-collab.github.io/opg-horvat-vinograd/?stripe_paid=1</code>.
+          </p>
+          <div class="grid-3">
+            <div class="field">
+              <label for="stripeLinkWalk">Šetnja &amp; podrum (18 €)</label>
+              <input id="stripeLinkWalk" type="url" class="input" placeholder="https://buy.stripe.com/..." />
+            </div>
+            <div class="field">
+              <label for="stripeLinkTasting">Degustacija 5 sorti (28 €)</label>
+              <input id="stripeLinkTasting" type="url" class="input" placeholder="https://buy.stripe.com/..." />
+            </div>
+            <div class="field">
+              <label for="stripeLinkSunset">Zlatni sat (35 €)</label>
+              <input id="stripeLinkSunset" type="url" class="input" placeholder="https://buy.stripe.com/..." />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top: 0.85rem;">
+            <div class="field">
+              <label for="adminPinInput">Novi Admin PIN (trenutno zadano: 2026)</label>
+              <input id="adminPinInput" type="text" class="input" placeholder="Unesite novi PIN (min. 4 znaka)" />
+            </div>
+            <button type="button" class="btn btn-ghost" id="savePinBtn" style="padding: 0.7rem 1rem;">Promijeni PIN</button>
+          </div>
+        </details>
+      </form>
+
+      <div class="notify-result-box" id="testEmailResult" role="status"></div>
+
+      <div style="margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid rgba(40, 71, 124, 0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--navy-300); font-weight: 600;">
+            Zapisnik slanja (E-mail &amp; Google Sheets: <span id="emailLogCount">0</span>)
+          </span>
+          <button type="button" class="btn-danger-ghost" id="clearEmailLogsBtn">Očisti zapisnik</button>
+        </div>
+        <div class="email-log-list" id="emailLogList"></div>
+      </div>
+    </section>
+
+    <!-- TABLICA PRIJAVA GOSTIJU (PRIVATNO) -->
+    <section class="panel">
+      <div class="panel-toolbar">
+        <div>
+          <h2>Evidencija prijava gostiju (<span id="bookingsCountBadge">0</span>)</h2>
+          <p>Otkazivanjem prijave oslobođeni termin se automatski vraća u slobodne na javnoj stranici.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+          <select id="bookingsSlotFilter" class="input" style="width: auto; padding: 0.45rem 0.8rem;">
+            <option value="all">Svi termini</option>
+          </select>
+          <input id="bookingSearchInput" type="search" class="input" style="width: 220px; padding: 0.45rem 0.8rem;" placeholder="Traži gosta ili šifru..." />
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Šifra</th>
+              <th>Gost</th>
+              <th>Kontakt</th>
+              <th>Termin</th>
+              <th>Osoba</th>
+              <th>Ukupno</th>
+              <th>Napomena &amp; Plaćanje</th>
+              <th>Status</th>
+              <th style="text-align: right;">Akcija</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- UPRAVLJANJE TERMINIMA -->
+    <section class="panel">
+      <div class="panel-toolbar">
+        <div>
+          <h2>Upravljanje terminima razgleda</h2>
+          <p>Dodajte nove datume ili uklonite postojeće termine s javnog rasporeda.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="openNewSlotModalBtn2">+ Dodaj novi termin</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Vrijeme</th>
+              <th>Program</th>
+              <th>Domaćin</th>
+              <th>Cijena</th>
+              <th>Kapacitet / Zauzetost</th>
+              <th>Status</th>
+              <th style="text-align: right;">Upravljanje</th>
+            </tr>
+          </thead>
+          <tbody id="slotsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: DODAJ NOVI TERMIN -->
+  <div class="modal-backdrop" id="newSlotModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Dodaj novi termin razgleda</h3>
+        <button type="button" class="modal-close" id="closeModalBtn">✕</button>
+      </div>
+      <form id="newSlotForm" style="display: flex; flex-direction: column; gap: 0.9rem;">
+        <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+          <div class="field">
+            <label for="newSlotDate">Datum *</label>
+            <input id="newSlotDate" type="date" class="input" required />
+          </div>
+          <div class="field">
+            <label for="newSlotTime">Vrijeme *</label>
+            <input id="newSlotTime" type="text" class="input" value="11:00 – 13:00" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="newSlotProgram">Program razgleda *</label>
+          <select id="newSlotProgram" class="input" required>
+            <option value="Šetnja vinogradom & podrum">Šetnja vinogradom &amp; podrum</option>
+            <option value="Degustacija 5 sorti + plata">Degustacija 5 sorti + plata</option>
+            <option value="Zlatni sat na vidikovcu">Zlatni sat na vidikovcu</option>
+          </select>
+        </div>
+        <div class="grid-2" style="grid-template-columns: 1fr 1fr;">
+          <div class="field">
+            <label for="newSlotGuide">Domaćin *</label>
+            <input id="newSlotGuide" type="text" class="input" value="Marko Horvat" required />
+          </div>
+          <div class="field">
+            <label for="newSlotPrice">Cijena po osobi (€) *</label>
+            <input id="newSlotPrice" type="number" min="1" max="500" value="28" class="input" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="newSlotCapacity">Maksimalan broj osoba *</label>
+          <input id="newSlotCapacity" type="number" min="2" max="40" value="12" class="input" required />
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 0.4rem;">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">Odustani</button>
+          <button type="submit" class="btn btn-primary">Spremi termin →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'opg_horvat_vineyard_v2';
+      const ADMIN_PIN_KEY = 'opg_horvat_admin_pin_v1';
+      const ADMIN_SESSION_KEY = 'opg_horvat_admin_unlocked';
+
+      const DEFAULT_SLOTS = [
+        { id: 't1', dateISO: '2026-12-19', time: '10:00 – 11:30', program: 'Šetnja vinogradom & podrum', note: 'Uključuje vino dobrodošlice i obilazak starih bačvi', guide: 'Marko Horvat', price: 18, capacity: 12, booked: 0 },
+        { id: 't2', dateISO: '2026-12-19', time: '14:00 – 16:00', program: 'Degustacija 5 sorti + plata', note: 'Graševina, Rajnski rizling, Portugizac, Pinot crni, Pjenušac', guide: 'Ana Horvat', price: 28, capacity: 10, booked: 5 },
+        { id: 't3', dateISO: '2026-12-20', time: '10:30 – 12:30', program: 'Degustacija 5 sorti + plata', note: 'Nedjeljni podrumski program uz domaću platu', guide: 'Marko Horvat', price: 28, capacity: 12, booked: 12 },
+        { id: 't4', dateISO: '2026-12-20', time: '15:30 – 17:30', program: 'Zlatni sat na vidikovcu', note: 'Pjenušac na brijegu i topli biljni čaj ili kuhano vino', guide: 'Ana Horvat', price: 35, capacity: 8, booked: 0 },
+        { id: 't5', dateISO: '2026-12-26', time: '11:00 – 12:30', program: 'Šetnja vinogradom & podrum', note: 'Blagdanska jutarnja šetnja kroz zimske redove', guide: 'Marko Horvat', price: 18, capacity: 12, booked: 3 },
+        { id: 't6', dateISO: '2026-12-27', time: '14:00 – 16:00', program: 'Degustacija 5 sorti + plata', note: 'Obiteljsko druženje u toplom kamenom podrumu', guide: 'Ana Horvat', price: 28, capacity: 10, booked: 0 },
+        { id: 't7', dateISO: '2027-01-02', time: '15:00 – 17:00', program: 'Zlatni sat na vidikovcu', note: 'Novogodišnja tura na vidikovcu iznad vinograda', guide: 'Marko Horvat', price: 35, capacity: 10, booked: 0 }
+      ];
+
+      const DEFAULT_BOOKINGS = [
+        { code: 'VIN-1048', slotId: 't2', name: 'Petra Novak', email: 'petra.novak@primjer.hr', phone: '+385 91 772 310', guests: 5, note: 'Proslava godišnjice, molimo stol bliže bačvama.', createdAt: '2026-12-13 14:40' },
+        { code: 'VIN-1055', slotId: 't3', name: 'Maja Kovačić (Grupa)', email: 'maja.k@primjer.hr', phone: '+385 99 304 511', guests: 12, note: 'Timsko druženje tvrtke, vegetarijanska plata za 3 osobe.', createdAt: '2026-12-14 16:05' },
+        { code: 'VIN-1060', slotId: 't5', name: 'Ivan & Dora Radić', email: 'ivan.radic@primjer.hr', phone: '+385 91 610 442', guests: 3, note: 'Fotografiranje u vinogradu.', createdAt: '2026-12-15 11:12' }
+      ];
+
+      const DEFAULT_OWNER_NOTIFY = {
+        email: 'enesnekovic@gmail.com',
+        provider: 'google_sheets',
+        web3formsKey: '',
+        googleSheetsUrl: 'https://script.google.com/macros/s/AKfycbzoQhtdUobwgh4TirI7-wKxnAGrXELDubnoYZm5nJAnG5FEnDYe9xaGu7mlm2Io3vWMDA/exec',
+        lockOnSingleBooking: true,
+        requireStripePayment: true,
+        stripeLinks: {
+          'Šetnja vinogradom & podrum': '',
+          'Degustacija 5 sorti + plata': '',
+          'Zlatni sat na vidikovcu': ''
+        }
+      };
+
+      const clone = (o) => JSON.parse(JSON.stringify(o));
+      const DAYS_HR = ['Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub'];
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatCroDate(dateISO) {
+        const parts = dateISO.split('-').map(Number);
+        if (parts.length !== 3) return { full: dateISO, day: '' };
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return { full: `${String(parts[2]).padStart(2, '0')}. ${String(parts[1]).padStart(2, '0')}. ${parts[0]}.`, day: DAYS_HR[d.getDay()] || '' };
+      }
+
+      function nowStamp() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.slots) && Array.isArray(parsed.bookings)) {
+              const merged = { ...clone(DEFAULT_OWNER_NOTIFY), ...(parsed.ownerNotify || {}) };
+              if (!merged.email) merged.email = DEFAULT_OWNER_NOTIFY.email;
+              if (!merged.googleSheetsUrl) merged.googleSheetsUrl = DEFAULT_OWNER_NOTIFY.googleSheetsUrl;
+              return { slots: parsed.slots, bookings: parsed.bookings, ownerNotify: merged, emailLogs: Array.isArray(parsed.emailLogs) ? parsed.emailLogs : [] };
+            }
+          }
+        } catch (err) {}
+        return { slots: clone(DEFAULT_SLOTS), bookings: clone(DEFAULT_BOOKINGS), ownerNotify: clone(DEFAULT_OWNER_NOTIFY), emailLogs: [] };
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+      }
+
+      let state = loadState();
+      let bookingsSlotFilterVal = 'all';
+      let bookingSearch = '';
+
+      /* PIN Gate */
+      function getSavedPin() {
+        try { return localStorage.getItem(ADMIN_PIN_KEY) || '2026'; } catch (e) { return '2026'; }
+      }
+      const pinGate = document.getElementById('pinGate');
+      try {
+        if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') pinGate.classList.add('unlocked');
+      } catch (e) {}
+
+      document.getElementById('pinForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('pinInput').value.trim();
+        if (val === getSavedPin()) {
+          pinGate.classList.add('unlocked');
+          document.getElementById('pinErr').style.display = 'none';
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (err) {}
+        } else {
+          document.getElementById('pinErr').style.display = 'block';
+        }
+      });
+
+      document.getElementById('lockAdminBtn').addEventListener('click', () => {
+        try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
+        document.getElementById('pinInput').value = '';
+        pinGate.classList.remove('unlocked');
+      });
+
+      document.getElementById('savePinBtn').addEventListener('click', () => {
+        const nextPin = document.getElementById('adminPinInput').value.trim();
+        if (nextPin.length < 4) { showToast('PIN mora imati najmanje 4 znaka.'); return; }
+        try { localStorage.setItem(ADMIN_PIN_KEY, nextPin); } catch (err) {}
+        document.getElementById('adminPinInput').value = '';
+        showToast('Novi Admin PIN je spremljen!');
+      });
+
+      /* Toast */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+      }
+
+      function isLockOnSingleBooking() { return !(state.ownerNotify && state.ownerNotify.lockOnSingleBooking === false); }
+      function getRemaining(slot) {
+        if (isLockOnSingleBooking() && slot.booked > 0) return 0;
+        return Math.max(0, slot.capacity - slot.booked);
+      }
+      function sortSlots(slots) {
+        return [...slots].sort((a, b) => a.dateISO.localeCompare(b.dateISO) || a.time.localeCompare(b.time));
+      }
+
+      function renderAll() {
+        const openCount = state.slots.filter(s => getRemaining(s) > 0).length;
+        const lockedCount = state.slots.length - openCount;
+        const totalGuests = state.bookings.reduce((s, b) => s + Number(b.guests || 0), 0);
+        document.getElementById('kpiOpenSlots').textContent = openCount;
+        document.getElementById('kpiLockedSlots').textContent = lockedCount;
+        document.getElementById('kpiTotalBookings').textContent = state.bookings.length;
+        document.getElementById('kpiBookedGuests').textContent = totalGuests;
+        document.getElementById('bookingsCountBadge').textContent = state.bookings.length;
+
+        const cfg = state.ownerNotify || clone(DEFAULT_OWNER_NOTIFY);
+        document.getElementById('ownerEmailInput').value = cfg.email || '';
+        document.getElementById('ownerEmailProvider').value = cfg.provider || 'google_sheets';
+        document.getElementById('googleSheetsUrlInput').value = cfg.googleSheetsUrl || '';
+        document.getElementById('web3formsKeyInput').value = cfg.web3formsKey || '';
+        document.getElementById('web3formsKeyRow').style.display = cfg.provider === 'web3forms' ? 'flex' : 'none';
+        document.getElementById('lockOnSingleBookingCheck').checked = cfg.lockOnSingleBooking !== false;
+        document.getElementById('requireStripePaymentCheck').checked = cfg.requireStripePayment !== false;
+        const sl = cfg.stripeLinks || {};
+        document.getElementById('stripeLinkWalk').value = sl['Šetnja vinogradom & podrum'] || '';
+        document.getElementById('stripeLinkTasting').value = sl['Degustacija 5 sorti + plata'] || '';
+        document.getElementById('stripeLinkSunset').value = sl['Zlatni sat na vidikovcu'] || '';
+
+        const badge = document.getElementById('ownerAlertStatusBadge');
+        badge.innerHTML = `<span class="status-dot"></span> ${escapeHtml(cfg.email || 'Nije podešeno')}`;
+
+        // Logs
+        const logs = state.emailLogs || [];
+        document.getElementById('emailLogCount').textContent = logs.length;
+        document.getElementById('emailLogList').innerHTML = logs.length === 0
+          ? '<div class="email-log-item"><span>Još nema zabilježenih slanja.</span></div>'
+          : [...logs].reverse().slice(0, 15).map(item => `
+              <div class="email-log-item">
+                <div><strong>${escapeHtml(item.kind)}</strong> → ${escapeHtml(item.to)} <span style="color:var(--navy-300);">(${escapeHtml(item.detail)})</span></div>
+                <div><span class="status-badge ${item.ok ? 'status-open' : 'status-low'}" style="padding:0.12rem 0.5rem;font-size:0.7rem;">${escapeHtml(item.statusLabel)}</span> <span style="color:var(--navy-400);margin-left:0.4rem;">${escapeHtml(item.at)}</span></div>
+              </div>`).join('');
+
+        // Bookings filter dropdown
+        const sel = document.getElementById('bookingsSlotFilter');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="all">Svi termini</option>' + sortSlots(state.slots).map(s => {
+          const d = formatCroDate(s.dateISO);
+          return `<option value="${escapeHtml(s.id)}">${escapeHtml(d.day)}, ${escapeHtml(d.full)} • ${escapeHtml(s.time)}</option>`;
+        }).join('');
+        if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+
+        // Bookings table
+        const slotMap = new Map(state.slots.map(s => [s.id, s]));
+        const filteredB = [...state.bookings].reverse().filter(b => {
+          if (bookingsSlotFilterVal !== 'all' && b.slotId !== bookingsSlotFilterVal) return false;
+          if (bookingSearch.trim()) {
+            const q = bookingSearch.trim().toLowerCase();
+            if (!`${b.code} ${b.name} ${b.email} ${b.phone} ${b.note}`.toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+        document.getElementById('bookingsTableBody').innerHTML = filteredB.length === 0
+          ? '<tr><td colspan="9" style="text-align:center;color:var(--navy-300);padding:2rem;">Nema evidentiranih prijava.</td></tr>'
+          : filteredB.map(b => {
+              const s = slotMap.get(b.slotId);
+              const sLabel = s ? `${formatCroDate(s.dateISO).day}, ${formatCroDate(s.dateISO).full} (${s.time})` : 'Uklonjen termin';
+              return `<tr>
+                <td style="font-family:monospace;color:var(--gold-300);font-weight:600;">#${escapeHtml(b.code)}</td>
+                <td><strong style="color:var(--navy-50);display:block;">${escapeHtml(b.name)}</strong><span style="font-size:0.74rem;color:var(--navy-300);">${escapeHtml(b.createdAt)}</span></td>
+                <td><div>${escapeHtml(b.email)}</div><div style="font-size:0.76rem;color:var(--navy-300);">${escapeHtml(b.phone)}</div></td>
+                <td><strong style="display:block;font-size:0.84rem;">${escapeHtml(sLabel)}</strong><span style="font-size:0.75rem;color:var(--navy-300);">${escapeHtml(s ? s.program : '—')}</span></td>
+                <td><strong>${b.guests} os.</strong></td>
+                <td style="color:var(--gold-200);font-weight:600;">${s ? s.price * b.guests : 0} €</td>
+                <td style="max-width:220px;font-size:0.8rem;color:var(--navy-200);">${escapeHtml(b.note || '—')}</td>
+                <td><span class="status-badge status-open"><span class="status-dot"></span>Potvrđeno</span></td>
+                <td style="text-align:right;"><button type="button" class="btn-danger-ghost js-cancel-booking" data-code="${escapeHtml(b.code)}">Otkaži</button></td>
+              </tr>`;
+            }).join('');
+
+        // Slots table
+        document.getElementById('slotsTableBody').innerHTML = sortSlots(state.slots).map(s => {
+          const d = formatCroDate(s.dateISO);
+          const rem = getRemaining(s);
+          const locked = rem <= 0;
+          return `<tr>
+            <td><strong>${escapeHtml(d.full)}</strong> <span style="color:var(--navy-300);">(${escapeHtml(d.day)})</span></td>
+            <td>${escapeHtml(s.time)}</td>
+            <td><strong>${escapeHtml(s.program)}</strong></td>
+            <td>${escapeHtml(s.guide)}</td>
+            <td style="color:var(--gold-200);font-weight:600;">${s.price} €</td>
+            <td>${locked ? `Zauzeto (${s.booked} os.)` : `${rem} / ${s.capacity} slobodno`}</td>
+            <td><span class="status-badge ${locked ? 'status-full' : 'status-open'}"><span class="status-dot"></span>${locked ? 'Zauzeto' : 'Slobodno'}</span></td>
+            <td style="text-align:right;">
+              ${locked ? `<button type="button" class="btn btn-ghost" style="padding:0.3rem 0.7rem;font-size:0.74rem;margin-right:0.35rem;" data-unlock="${escapeHtml(s.id)}">Oslobodi</button>` : ''}
+              <button type="button" class="btn-danger-ghost js-delete-slot" data-id="${escapeHtml(s.id)}">Obriši</button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      /* Actions */
+      document.getElementById('ownerEmailProvider').addEventListener('change', (e) => {
+        document.getElementById('web3formsKeyRow').style.display = e.target.value === 'web3forms' ? 'flex' : 'none';
+      });
+
+      function readSettings() {
+        return {
+          email: document.getElementById('ownerEmailInput').value.trim(),
+          provider: document.getElementById('ownerEmailProvider').value,
+          web3formsKey: document.getElementById('web3formsKeyInput').value.trim(),
+          googleSheetsUrl: document.getElementById('googleSheetsUrlInput').value.trim(),
+          lockOnSingleBooking: document.getElementById('lockOnSingleBookingCheck').checked,
+          requireStripePayment: document.getElementById('requireStripePaymentCheck').checked,
+          stripeLinks: {
+            'Šetnja vinogradom & podrum': document.getElementById('stripeLinkWalk').value.trim(),
+            'Degustacija 5 sorti + plata': document.getElementById('stripeLinkTasting').value.trim(),
+            'Zlatni sat na vidikovcu': document.getElementById('stripeLinkSunset').value.trim()
+          }
+        };
+      }
+
+      document.getElementById('ownerSettingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.ownerNotify = readSettings();
+        saveState();
+        renderAll();
+        showToast('Postavke su spremljene!');
+      });
+
+      async function sendTestToSheets() {
+        state.ownerNotify = readSettings();
+        saveState();
+        const url = state.ownerNotify.googleSheetsUrl;
+        const box = document.getElementById('testEmailResult');
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+/.test(url)) {
+          box.className = 'notify-result-box visible is-warn';
+          box.textContent = 'Unesite ispravan Google Sheets Web App URL.';
+          return;
+        }
+        try {
+          await fetch(url, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ type: 'test', createdAt: nowStamp(), ownerEmail: state.ownerNotify.email, note: 'Probni test iz admin.html' })
+          });
+          state.emailLogs.push({ at: nowStamp(), kind: 'Admin Test', to: state.ownerNotify.email, ok: true, statusLabel: 'Poslano', detail: 'Google Sheets + E-mail' });
+          saveState();
+          renderAll();
+          box.className = 'notify-result-box visible is-ok';
+          box.innerHTML = `Probni zapis je poslan u <strong>Google Sheets</strong> i na e-mail <strong>${escapeHtml(state.ownerNotify.email)}</strong>.`;
+        } catch (err) {
+          box.className = 'notify-result-box visible is-err';
+          box.textContent = 'Greška pri slanju: ' + err.message;
+        }
+      }
+
+      document.getElementById('sendTestEmailBtn').addEventListener('click', sendTestToSheets);
+      document.getElementById('testSheetsBtn').addEventListener('click', sendTestToSheets);
+
+      document.getElementById('clearEmailLogsBtn').addEventListener('click', () => {
+        state.emailLogs = [];
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('bookingsSlotFilter').addEventListener('change', (e) => { bookingsSlotFilterVal = e.target.value; renderAll(); });
+      document.getElementById('bookingSearchInput').addEventListener('input', (e) => { bookingSearch = e.target.value; renderAll(); });
+
+      document.getElementById('bookingsTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.js-cancel-booking');
+        if (!btn) return;
+        const idx = state.bookings.findIndex(b => b.code === btn.dataset.code);
+        if (idx === -1) return;
+        const booking = state.bookings[idx];
+        const slot = state.slots.find(s => s.id === booking.slotId);
+        if (slot) slot.booked = Math.max(0, slot.booked - Number(booking.guests || 0));
+        state.bookings.splice(idx, 1);
+        saveState();
+        renderAll();
+        showToast(`Prijava #${booking.code} otkazana, termin oslobođen.`);
+      });
+
+      document.getElementById('slotsTableBody').addEventListener('click', (e) => {
+        const unlockBtn = e.target.closest('[data-unlock]');
+        if (unlockBtn) {
+          const slot = state.slots.find(s => s.id === unlockBtn.dataset.unlock);
+          if (slot) { slot.booked = 0; saveState(); renderAll(); showToast('Termin je ponovno slobodan.'); }
+          return;
+        }
+        const delBtn = e.target.closest('.js-delete-slot');
+        if (delBtn) {
+          state.slots = state.slots.filter(s => s.id !== delBtn.dataset.id);
+          saveState();
+          renderAll();
+          showToast('Termin je uklonjen iz rasporeda.');
+        }
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const slotMap = new Map(state.slots.map(s => [s.id, s]));
+        const header = ['Sifra', 'Ime i prezime', 'Email', 'Telefon', 'Datum', 'Vrijeme', 'Program', 'Osoba', 'Ukupno EUR', 'Napomena', 'Upisano'];
+        const rows = state.bookings.map(b => {
+          const s = slotMap.get(b.slotId);
+          return [b.code, b.name, b.email, b.phone, s ? s.dateISO : '', s ? s.time : '', s ? s.program : '', b.guests, s ? s.price * b.guests : 0, b.note, b.createdAt]
+            .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';');
+        });
+        const blob = new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'opg-horvat-prijave-vinograd.csv';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('CSV tablica preuzeta.');
+      });
+
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        state = { slots: clone(DEFAULT_SLOTS), bookings: clone(DEFAULT_BOOKINGS), ownerNotify: state.ownerNotify || clone(DEFAULT_OWNER_NOTIFY), emailLogs: [] };
+        saveState();
+        renderAll();
+        showToast('Demo podaci su vraćeni.');
+      });
+
+      // Modal novi termin
+      const modal = document.getElementById('newSlotModal');
+      function openModal() {
+        const d = new Date(); d.setDate(d.getDate() + 5);
+        document.getElementById('newSlotDate').value = d.toISOString().slice(0, 10);
+        modal.classList.add('open');
+      }
+      const closeModal = () => modal.classList.remove('open');
+      document.getElementById('openNewSlotModalBtn').addEventListener('click', openModal);
+      document.getElementById('openNewSlotModalBtn2').addEventListener('click', openModal);
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+      document.getElementById('newSlotForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.slots.push({
+          id: 't_' + Date.now(),
+          dateISO: document.getElementById('newSlotDate').value,
+          time: document.getElementById('newSlotTime').value.trim(),
+          program: document.getElementById('newSlotProgram').value,
+          note: 'Novi termin domaćina',
+          guide: document.getElementById('newSlotGuide').value.trim(),
+          price: parseInt(document.getElementById('newSlotPrice').value, 10) || 28,
+          capacity: parseInt(document.getElementById('newSlotCapacity').value, 10) || 12,
+          booked: 0
+        });
+        saveState();
+        renderAll();
+        closeModal();
+        showToast('Novi termin je dodan!');
+      });
+
+      // Automatski osvježi ako se u drugom tabu (index.html) dogodi nova prijava
+      window.addEventListener('storage', () => { state = loadState(); renderAll(); });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
