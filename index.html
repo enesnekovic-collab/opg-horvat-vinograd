@@ -2091,6 +2091,10 @@
                 <button type="button" class="filter-pill" data-status="full">Popunjeni</button>
               </div>
 
+              <select id="monthFilterSelect" class="input-compact" aria-label="Filtriraj po mjesecu">
+                <option value="all">Svi mjeseci (2026–2027)</option>
+              </select>
+
               <select id="programFilterSelect" class="input-compact" aria-label="Filtriraj po programu">
                 <option value="all">Svi programi</option>
                 <option value="Šetnja vinogradom & podrum">Šetnja vinogradom &amp; podrum</option>
@@ -2118,6 +2122,10 @@
               </thead>
               <tbody id="slotsTableBody"></tbody>
             </table>
+          </div>
+          <div id="slotsPaginationBar" style="padding: 1rem 1.5rem; border-top: 1px solid rgba(40, 71, 124, 0.45); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; background: rgba(19, 30, 53, 0.35);">
+            <span id="slotsShownInfo" style="font-size: 0.82rem; color: var(--navy-300);">Prikazano 0 termina</span>
+            <button type="button" class="btn btn-outline-gold btn-sm" id="loadMoreSlotsBtn" style="display: none;">Prikaži još termina ↓</button>
           </div>
         </div>
       </div>
@@ -2222,11 +2230,8 @@
           <span class="field-error" id="errConsent">Potvrdite suglasnost za obradu prijave.</span>
 
           <button type="submit" class="btn btn-primary" id="submitBookingBtn" style="width: 100%; margin-top: 0.35rem;">
-            Nastavi na Stripe plaćanje <span class="btn-arrow">→</span>
+            Potvrdi prijavu za razgled <span class="btn-arrow">→</span>
           </button>
-          <p id="stripeBookingHint" style="text-align: center; font-size: 0.78rem; color: var(--navy-300); margin-top: -0.25rem;">
-            🔒 Stripe Test Mode • Termin se zaključava i potvrđuje tek nakon uspješnog plaćanja
-          </p>
         </form>
       </div>
     </section>
@@ -2253,73 +2258,6 @@
     </div>
   </footer>
 
-  <!-- MODAL: STRIPE TEST MODE CHECKOUT (plaćanje prije potvrde rezervacije) -->
-  <div class="modal-backdrop" id="stripeCheckoutModal" role="dialog" aria-modal="true" aria-labelledby="stripeModalTitle">
-    <div class="stripe-modal-card">
-      <div class="stripe-top-bar">
-        <div class="stripe-brand-row">
-          <span class="stripe-wordmark">stripe</span>
-          <span class="stripe-test-pill">Test Mode</span>
-        </div>
-        <button type="button" class="modal-close" id="closeStripeModalBtn" aria-label="Odustani od plaćanja">✕</button>
-      </div>
-
-      <div class="stripe-summary-box">
-        <div class="stripe-summary-top">
-          <div>
-            <div id="stripeModalTitle" style="font-weight: 600; color: #f8fafc; font-size: 0.98rem;">OPG Horvat — Razgled vinograda</div>
-            <div class="stripe-summary-sub" id="stripeSummaryMeta">—</div>
-          </div>
-          <div class="stripe-amount" id="stripeSummaryAmount">0,00 €</div>
-        </div>
-        <div class="stripe-summary-sub" style="margin-top: 0.55rem; padding-top: 0.55rem; border-top: 1px solid rgba(148, 163, 184, 0.14);">
-          Rezervacija se potvrđuje, termin zaključava i šalju e-mail potvrde <strong style="color: #e2e8f0;">tek nakon uspješnog plaćanja</strong>.
-        </div>
-      </div>
-
-      <div class="stripe-helper-bar">
-        <span>Test kartica: <code>4242 4242 4242 4242</code></span>
-        <button type="button" class="stripe-helper-btn" id="fillStripeTestCardBtn">Ispuni testnu karticu</button>
-      </div>
-
-      <form id="stripePaymentForm" style="display: flex; flex-direction: column; gap: 0.85rem; margin-top: 1rem;">
-        <div class="field">
-          <label for="stripeCardNumber">Broj kartice</label>
-          <input id="stripeCardNumber" type="text" inputmode="numeric" maxlength="19" class="input" placeholder="4242 4242 4242 4242" required />
-        </div>
-
-        <div class="form-row-2">
-          <div class="field">
-            <label for="stripeCardExp">Vrijedi do (MM / GG)</label>
-            <input id="stripeCardExp" type="text" maxlength="7" class="input" placeholder="12 / 28" required />
-          </div>
-          <div class="field">
-            <label for="stripeCardCvc">CVC</label>
-            <input id="stripeCardCvc" type="text" inputmode="numeric" maxlength="4" class="input" placeholder="424" required />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="stripeCardName">Ime na kartici</label>
-          <input id="stripeCardName" type="text" class="input" placeholder="Ime i prezime" required />
-        </div>
-
-        <div class="stripe-error-box" id="stripeErrorBox" role="alert"></div>
-
-        <button type="submit" class="stripe-pay-btn" id="stripePayConfirmBtn">
-          Plati i potvrdi rezervaciju
-        </button>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.1rem;">
-          <button type="button" class="btn-danger-ghost" id="stripePayDeclineBtn" style="font-size: 0.74rem;">
-            Testiraj odbijenu karticu
-          </button>
-          <span style="font-size: 0.72rem; color: #64748b;">Powered by Stripe (Test Mode)</span>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- TOAST OBAVIJEST -->
   <div class="toast" id="toast" role="status" aria-live="polite">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -2333,87 +2271,62 @@
       /* ----------------------------------------------------------------------
          POČETNI PODACI & LOKALNA POHRANA (radi potpuno offline u pregledniku)
          ---------------------------------------------------------------------- */
-      const STORAGE_KEY = 'opg_horvat_vineyard_v2';
+      const STORAGE_KEY = 'opg_horvat_vineyard_v3';
 
-      const DEFAULT_SLOTS = [
-        {
-          id: 't1',
-          dateISO: '2026-12-19',
-          time: '10:00 – 11:30',
-          program: 'Šetnja vinogradom & podrum',
-          note: 'Uključuje vino dobrodošlice i obilazak starih bačvi',
-          guide: 'Marko Horvat',
-          price: 18,
-          capacity: 12,
-          booked: 0
-        },
-        {
-          id: 't2',
-          dateISO: '2026-12-19',
-          time: '14:00 – 16:00',
-          program: 'Degustacija 5 sorti + plata',
-          note: 'Graševina, Rajnski rizling, Portugizac, Pinot crni, Pjenušac',
-          guide: 'Ana Horvat',
-          price: 28,
-          capacity: 10,
-          booked: 5
-        },
-        {
-          id: 't3',
-          dateISO: '2026-12-20',
-          time: '10:30 – 12:30',
-          program: 'Degustacija 5 sorti + plata',
-          note: 'Nedjeljni podrumski program uz domaću platu',
-          guide: 'Marko Horvat',
-          price: 28,
-          capacity: 12,
-          booked: 12
-        },
-        {
-          id: 't4',
-          dateISO: '2026-12-20',
-          time: '15:30 – 17:30',
-          program: 'Zlatni sat na vidikovcu',
-          note: 'Pjenušac na brijegu i topli biljni čaj ili kuhano vino',
-          guide: 'Ana Horvat',
-          price: 35,
-          capacity: 8,
-          booked: 0
-        },
-        {
-          id: 't5',
-          dateISO: '2026-12-26',
-          time: '11:00 – 12:30',
-          program: 'Šetnja vinogradom & podrum',
-          note: 'Blagdanska jutarnja šetnja kroz zimske redove',
-          guide: 'Marko Horvat',
-          price: 18,
-          capacity: 12,
-          booked: 3
-        },
-        {
-          id: 't6',
-          dateISO: '2026-12-27',
-          time: '14:00 – 16:00',
-          program: 'Degustacija 5 sorti + plata',
-          note: 'Obiteljsko druženje u toplom kamenom podrumu',
-          guide: 'Ana Horvat',
-          price: 28,
-          capacity: 10,
-          booked: 0
-        },
-        {
-          id: 't7',
-          dateISO: '2027-01-02',
-          time: '15:00 – 17:00',
-          program: 'Zlatni sat na vidikovcu',
-          note: 'Novogodišnja tura na vidikovcu iznad vinograda',
-          guide: 'Marko Horvat',
-          price: 35,
-          capacity: 10,
-          booked: 0
+      function generateDefaultSlotsThroughNextYear() {
+        const list = [];
+        const start = new Date(2026, 11, 19); // 19. 12. 2026.
+        const end = new Date(2027, 11, 31);   // 31. 12. 2027.
+        let idx = 1;
+
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          const dow = d.getDay();
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          const dateISO = `${yyyy}-${mm}-${dd}`;
+
+          if (dow === 6) {
+            list.push({
+              id: `t${idx++}`,
+              dateISO,
+              time: '10:00 – 11:30',
+              program: 'Šetnja vinogradom & podrum',
+              note: 'Uključuje vino dobrodošlice i obilazak starih bačvi',
+              guide: 'Marko Horvat',
+              price: 18,
+              capacity: 12,
+              booked: 0
+            });
+            list.push({
+              id: `t${idx++}`,
+              dateISO,
+              time: '14:00 – 16:00',
+              program: 'Degustacija 5 sorti + plata',
+              note: 'Graševina, Rajnski rizling, Portugizac, Pinot crni, Pjenušac',
+              guide: 'Ana Horvat',
+              price: 28,
+              capacity: 10,
+              booked: dateISO === '2026-12-19' ? 5 : 0
+            });
+          } else if (dow === 0) {
+            list.push({
+              id: `t${idx++}`,
+              dateISO,
+              time: '15:00 – 17:00',
+              program: 'Zlatni sat na vidikovcu',
+              note: 'Pjenušac na vidikovcu iznad vinograda uz priču domaćina',
+              guide: idx % 2 === 0 ? 'Ana Horvat' : 'Marko Horvat',
+              price: 35,
+              capacity: 10,
+              booked: dateISO === '2026-12-20' ? 4 : 0
+            });
+          }
         }
-      ];
+        return list;
+      }
+
+      const DEFAULT_SLOTS = generateDefaultSlotsThroughNextYear();
 
       const DEFAULT_BOOKINGS = [
         {
@@ -2429,20 +2342,10 @@
         {
           code: 'VIN-1055',
           slotId: 't3',
-          name: 'Maja Kovačić (Grupa)',
-          email: 'maja.k@primjer.hr',
-          phone: '+385 99 304 511',
-          guests: 12,
-          note: 'Timsko druženje tvrtke, vegetarijanska plata za 3 osobe.',
-          createdAt: '2026-12-14 16:05'
-        },
-        {
-          code: 'VIN-1060',
-          slotId: 't5',
           name: 'Ivan & Dora Radić',
           email: 'ivan.radic@primjer.hr',
           phone: '+385 91 610 442',
-          guests: 3,
+          guests: 4,
           note: 'Fotografiranje u vinogradu.',
           createdAt: '2026-12-15 11:12'
         }
@@ -2457,17 +2360,8 @@
         provider: 'google_sheets',
         web3formsKey: '',
         googleSheetsUrl: 'https://script.google.com/macros/s/AKfycbzoQhtdUobwgh4TirI7-wKxnAGrXELDubnoYZm5nJAnG5FEnDYe9xaGu7mlm2Io3vWMDA/exec',
-        lockOnSingleBooking: true,
-        requireStripePayment: true,
-        stripeLinks: {
-          'Šetnja vinogradom & podrum': '',
-          'Degustacija 5 sorti + plata': '',
-          'Zlatni sat na vidikovcu': ''
-        }
+        lockOnSingleBooking: true
       };
-
-      const PENDING_STRIPE_KEY = 'opg_horvat_pending_stripe_v1';
-      let activePendingBooking = null;
 
       function loadState() {
         try {
@@ -2527,10 +2421,23 @@
       let state = loadState();
       let selectedSlotId = null;
       let statusFilter = 'all';
+      let monthFilter = 'all';
       let programFilter = 'all';
       let slotSearch = '';
-      let bookingsSlotFilterVal = 'all';
-      let bookingSearch = '';
+      let visibleSlotsLimit = 12;
+
+      const MONTHS_HR = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
+
+      function renderMonthFilterOptions() {
+        const select = document.getElementById('monthFilterSelect');
+        const current = select.value;
+        const months = [...new Set(sortSlotsChronologically(state.slots).map(s => s.dateISO.slice(0, 7)))];
+        select.innerHTML = `<option value="all">Svi mjeseci (2026–2027)</option>` + months.map(ym => {
+          const [y, m] = ym.split('-').map(Number);
+          return `<option value="${ym}">${MONTHS_HR[m - 1]} ${y}.</option>`;
+        }).join('');
+        if ([...select.options].some(o => o.value === current)) select.value = current;
+      }
 
       /* ----------------------------------------------------------------------
          POMOĆNE FUNKCIJE ZA DATUME, STATUSE & SIGURAN HTML
@@ -2628,6 +2535,7 @@
         const filtered = sorted.filter(slot => {
           const st = getSlotStatus(slot);
           if (statusFilter !== 'all' && st !== statusFilter) return false;
+          if (monthFilter !== 'all' && slot.dateISO.slice(0, 7) !== monthFilter) return false;
           if (programFilter !== 'all' && slot.program !== programFilter) return false;
           if (slotSearch.trim()) {
             const q = slotSearch.trim().toLowerCase();
@@ -2638,12 +2546,25 @@
           return true;
         });
 
-        if (filtered.length === 0) {
+        const totalFiltered = filtered.length;
+        const sliced = filtered.slice(0, visibleSlotsLimit);
+        const infoEl = document.getElementById('slotsShownInfo');
+        const moreBtn = document.getElementById('loadMoreSlotsBtn');
+        if (infoEl) {
+          infoEl.textContent = totalFiltered === 0
+            ? 'Nema termina za odabrani filter'
+            : `Prikazano ${sliced.length} od ${totalFiltered} termina (raspored do kraja 2027.)`;
+        }
+        if (moreBtn) {
+          moreBtn.style.display = sliced.length < totalFiltered ? 'inline-flex' : 'none';
+        }
+
+        if (sliced.length === 0) {
           tbody.innerHTML = `
             <tr>
               <td colspan="8">
                 <div class="empty-state">
-                  Nema termina koji odgovaraju odabranim filtrima. Pokušajte očistiti filtere ili dodati novi termin.
+                  Nema termina koji odgovaraju odabranim filtrima. Pokušajte odabrati drugi mjesec ili očistiti filtere.
                 </div>
               </td>
             </tr>
@@ -2651,7 +2572,7 @@
           return;
         }
 
-        tbody.innerHTML = filtered.map(slot => {
+        tbody.innerHTML = sliced.map(slot => {
           const dInfo = formatCroDate(slot.dateISO);
           const rem = getRemaining(slot);
           const st = getSlotStatus(slot);
@@ -2784,20 +2705,10 @@
         document.getElementById('previewTotalPrice').textContent = `${totalEur} €`;
         const osobaLabel = rem === 1 ? 'osoba' : (rem >= 2 && rem <= 4 ? 'osobe' : 'osoba');
         hint.textContent = `Maksimalno dostupno za ovaj termin: ${rem} ${osobaLabel}`;
-
-        const submitBtn = document.getElementById('submitBookingBtn');
-        const stripeHint = document.getElementById('stripeBookingHint');
-        const requireStripe = !(state.ownerNotify && state.ownerNotify.requireStripePayment === false);
-        if (requireStripe) {
-          submitBtn.innerHTML = `Nastavi na Stripe plaćanje (${totalEur} €) <span class="btn-arrow">→</span>`;
-          if (stripeHint) stripeHint.style.display = 'block';
-        } else {
-          submitBtn.innerHTML = `Potvrdi prijavu za razgled <span class="btn-arrow">→</span>`;
-          if (stripeHint) stripeHint.style.display = 'none';
-        }
       }
 
       function renderAll() {
+        renderMonthFilterOptions();
         renderKPIs();
         renderSlotsTable();
         renderBookingFormSync();
@@ -3150,181 +3061,20 @@
         }
       });
 
+      document.getElementById('monthFilterSelect').addEventListener('change', (e) => {
+        monthFilter = e.target.value;
+        visibleSlotsLimit = 12;
+        renderSlotsTable();
+      });
+
+      document.getElementById('loadMoreSlotsBtn').addEventListener('click', () => {
+        visibleSlotsLimit += 18;
+        renderSlotsTable();
+      });
+
       /* ----------------------------------------------------------------------
-         FINALIZACIJA REZERVACIJE (TEK NAKON PLAĆANJA) & STRIPE TEST CHECKOUT
+         POTVRDA PRIJAVE (IZRAVNA REZERVACIJA -> GOOGLE SHEETS + E-MAILOVI)
          ---------------------------------------------------------------------- */
-      const stripeModal = document.getElementById('stripeCheckoutModal');
-      const stripeErrorBox = document.getElementById('stripeErrorBox');
-
-      function closeStripeModal() {
-        stripeModal.classList.remove('open');
-        stripeErrorBox.classList.remove('visible');
-        activePendingBooking = null;
-      }
-
-      function openStripeModal(pending, slot) {
-        activePendingBooking = pending;
-        const dInfo = formatCroDate(slot.dateISO);
-        const totalEur = slot.price * pending.guests;
-        document.getElementById('stripeModalTitle').textContent = slot.program;
-        document.getElementById('stripeSummaryMeta').textContent =
-          `${dInfo.day}, ${dInfo.full} (${slot.time}) • ${pending.guests} os. • #${pending.code}`;
-        document.getElementById('stripeSummaryAmount').textContent = `${totalEur},00 €`;
-        document.getElementById('stripePayConfirmBtn').textContent = `Plati ${totalEur},00 € i potvrdi rezervaciju`;
-        document.getElementById('stripeCardName').value = pending.name;
-        document.getElementById('stripeCardNumber').value = '';
-        document.getElementById('stripeCardExp').value = '';
-        document.getElementById('stripeCardCvc').value = '';
-        stripeErrorBox.classList.remove('visible');
-        stripeModal.classList.add('open');
-      }
-
-      async function finalizeConfirmedBooking(pending, paymentInfo) {
-        const slot = state.slots.find(s => s.id === pending.slotId);
-        if (!slot || getRemaining(slot) < pending.guests) {
-          showToast('Nažalost, ovaj je termin u međuvremenu zauzet.');
-          return;
-        }
-
-        slot.booked += pending.guests;
-        const payTag = paymentInfo
-          ? `[Plaćeno • ${paymentInfo.label} • ${paymentInfo.id}]`
-          : '';
-        const combinedNote = [pending.note && pending.note !== '—' ? pending.note : '', payTag]
-          .filter(Boolean)
-          .join(' ') || '—';
-
-        const confirmedBooking = {
-          ...pending,
-          note: combinedNote,
-          paymentId: paymentInfo ? paymentInfo.id : ''
-        };
-        state.bookings.push(confirmedBooking);
-
-        saveState();
-        renderAll();
-
-        const dInfo = formatCroDate(slot.dateISO);
-        document.getElementById('successTitle').textContent = paymentInfo
-          ? `Plaćanje uspješno — Prijava #${confirmedBooking.code} je potvrđena!`
-          : `Prijava #${confirmedBooking.code} je potvrđena!`;
-        document.getElementById('successBody').textContent =
-          `${confirmedBooking.name}, rezervirali ste ${confirmedBooking.guests} ${confirmedBooking.guests === 1 ? 'mjesto' : 'mjesta'} za termin ${dInfo.day}, ${dInfo.full} (${slot.time}) — ${slot.program}.${paymentInfo ? ` Stripe potvrda: ${paymentInfo.id}.` : ''}`;
-        const emailStatusEl = document.getElementById('successEmailStatus');
-        emailStatusEl.innerHTML = 'Slanje u Google Sheets i slanje e-mail potvrda...';
-        document.getElementById('bookingSuccessBanner').classList.add('visible');
-        document.getElementById('bookingSuccessBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-        document.getElementById('guestName').value = '';
-        document.getElementById('guestEmail').value = '';
-        document.getElementById('guestPhone').value = '';
-        document.getElementById('guestNote').value = '';
-        document.getElementById('consentCheck').checked = false;
-
-        showToast(`Plaćanje i prijava #${confirmedBooking.code} uspješno potvrđeni!`);
-
-        const notifyRes = await dispatchOwnerNotification({ type: 'booking', booking: confirmedBooking, slot });
-        const parts = [`<strong>Obavijest i potvrda:</strong> ${notifyRes.message}`];
-        if (!notifyRes.handledSheets) {
-          const sheetsRes = await syncToGoogleSheets({ type: 'booking', booking: confirmedBooking, slot });
-          if (sheetsRes.configured) {
-            parts.push(`<strong>Google Sheets:</strong> ${sheetsRes.message}`);
-          }
-        }
-        emailStatusEl.innerHTML = parts.join('<br />');
-      }
-
-      document.getElementById('closeStripeModalBtn').addEventListener('click', () => {
-        closeStripeModal();
-        showToast('Plaćanje prekinuto — termin ostaje slobodan i rezervacija nije potvrđena.');
-      });
-      stripeModal.addEventListener('click', (e) => {
-        if (e.target === stripeModal) {
-          closeStripeModal();
-          showToast('Plaćanje prekinuto — termin ostaje slobodan.');
-        }
-      });
-
-      document.getElementById('fillStripeTestCardBtn').addEventListener('click', () => {
-        document.getElementById('stripeCardNumber').value = '4242 4242 4242 4242';
-        document.getElementById('stripeCardExp').value = '12 / 28';
-        document.getElementById('stripeCardCvc').value = '424';
-        stripeErrorBox.classList.remove('visible');
-      });
-
-      document.getElementById('stripeCardNumber').addEventListener('input', (e) => {
-        const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
-        e.target.value = digits.replace(/(.{4})/g, '$1 ').trim();
-      });
-
-      document.getElementById('stripePayDeclineBtn').addEventListener('click', () => {
-        document.getElementById('stripeCardNumber').value = '4000 0000 0000 0002';
-        document.getElementById('stripeCardExp').value = '12 / 28';
-        document.getElementById('stripeCardCvc').value = '999';
-        stripeErrorBox.innerHTML = '<strong>Kartica je odbijena (Stripe Test: card_declined).</strong> Rezervacija NIJE potvrđena, termin ostaje slobodan i nije poslan e-mail ni zapis u Google Sheets.';
-        stripeErrorBox.classList.add('visible');
-        showToast('Test odbijene kartice: termin ostaje slobodan.');
-      });
-
-      document.getElementById('stripePaymentForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!activePendingBooking) return;
-
-        const rawCard = document.getElementById('stripeCardNumber').value.replace(/\s+/g, '');
-        const exp = document.getElementById('stripeCardExp').value.trim();
-        const cvc = document.getElementById('stripeCardCvc').value.trim();
-
-        stripeErrorBox.classList.remove('visible');
-        if (rawCard === '4000000000000002') {
-          stripeErrorBox.innerHTML = '<strong>Kartica je odbijena (Stripe Test: card_declined).</strong> Rezervacija nije potvrđena i termin ostaje slobodan.';
-          stripeErrorBox.classList.add('visible');
-          return;
-        }
-        if (rawCard.length < 15 || exp.length < 4 || cvc.length < 3) {
-          stripeErrorBox.innerHTML = 'Unesite ispravne testne podatke kartice ili kliknite <strong>Ispuni testnu karticu</strong>.';
-          stripeErrorBox.classList.add('visible');
-          return;
-        }
-
-        const btn = document.getElementById('stripePayConfirmBtn');
-        btn.disabled = true;
-        btn.textContent = 'Obrada plaćanja (Stripe Test)...';
-
-        await new Promise(resolve => setTimeout(resolve, 900));
-
-        const pendingToConfirm = activePendingBooking;
-        const paymentId = 'pi_test_' + Math.random().toString(36).slice(2, 10).toUpperCase();
-        btn.disabled = false;
-        closeStripeModal();
-
-        await finalizeConfirmedBooking(pendingToConfirm, {
-          label: 'Stripe Test Mode',
-          id: paymentId
-        });
-      });
-
-      // Provjera povratka s pravog Stripe Payment Linka (?stripe_paid=1)
-      async function checkStripeReturnRedirect() {
-        try {
-          const params = new URLSearchParams(window.location.search);
-          if (params.get('stripe_paid') === '1') {
-            const raw = localStorage.getItem(PENDING_STRIPE_KEY);
-            if (raw) {
-              const pending = JSON.parse(raw);
-              localStorage.removeItem(PENDING_STRIPE_KEY);
-              window.history.replaceState({}, document.title, window.location.pathname);
-              await finalizeConfirmedBooking(pending, {
-                label: 'Stripe Checkout',
-                id: 'cs_live_' + Math.random().toString(36).slice(2, 10).toUpperCase()
-              });
-            }
-          }
-        } catch (err) {
-          // Ignoriraj grešku URL parametara
-        }
-      }
-
-      // Slanje prijave
       document.getElementById('bookingForm').addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -3374,11 +3124,12 @@
 
         if (!valid) return;
 
+        slot.booked += guests;
         const code = 'VIN-' + Math.floor(1000 + Math.random() * 9000);
         const now = new Date();
         const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-        const pendingBooking = {
+        const confirmedBooking = {
           code,
           slotId: slot.id,
           name,
@@ -3388,27 +3139,37 @@
           note: note || '—',
           createdAt: stamp
         };
+        state.bookings.push(confirmedBooking);
 
-        const requireStripe = !(state.ownerNotify && state.ownerNotify.requireStripePayment === false);
-        if (!requireStripe) {
-          await finalizeConfirmedBooking(pendingBooking, null);
-          return;
+        saveState();
+        renderAll();
+
+        const dInfo = formatCroDate(slot.dateISO);
+        document.getElementById('successTitle').textContent = `Prijava #${code} je potvrđena!`;
+        document.getElementById('successBody').textContent =
+          `${name}, rezervirali ste ${guests} ${guests === 1 ? 'mjesto' : 'mjesta'} za termin ${dInfo.day}, ${dInfo.full} (${slot.time}) — ${slot.program}.`;
+        const emailStatusEl = document.getElementById('successEmailStatus');
+        emailStatusEl.innerHTML = 'Slanje u Google Sheets i slanje e-mail potvrda...';
+        document.getElementById('bookingSuccessBanner').classList.add('visible');
+        document.getElementById('bookingSuccessBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        nameEl.value = '';
+        emailEl.value = '';
+        phoneEl.value = '';
+        noteEl.value = '';
+        consentEl.checked = false;
+
+        showToast(`Prijava #${code} uspješno potvrđena!`);
+
+        const notifyRes = await dispatchOwnerNotification({ type: 'booking', booking: confirmedBooking, slot });
+        const parts = [`<strong>Obavijest i potvrda:</strong> ${notifyRes.message}`];
+        if (!notifyRes.handledSheets) {
+          const sheetsRes = await syncToGoogleSheets({ type: 'booking', booking: confirmedBooking, slot });
+          if (sheetsRes.configured) {
+            parts.push(`<strong>Google Sheets:</strong> ${sheetsRes.message}`);
+          }
         }
-
-        // Provjeri je li vlasnik unio pravi Stripe Payment Link za ovaj program
-        const customLink = ((state.ownerNotify && state.ownerNotify.stripeLinks && state.ownerNotify.stripeLinks[slot.program]) || '').trim();
-        if (/^https:\/\/buy\.stripe\.com\/.+/.test(customLink)) {
-          try {
-            localStorage.setItem(PENDING_STRIPE_KEY, JSON.stringify(pendingBooking));
-          } catch (err) {}
-          const sep = customLink.includes('?') ? '&' : '?';
-          const redirectUrl = `${customLink}${sep}prefilled_email=${encodeURIComponent(email)}&client_reference_id=${encodeURIComponent(code)}`;
-          window.location.href = redirectUrl;
-          return;
-        }
-
-        // Ugrađeni Stripe Test Mode Checkout (plaćanje prije potvrde rezervacije)
-        openStripeModal(pendingBooking, slot);
+        emailStatusEl.innerHTML = parts.join('<br />');
       });
 
       /* ----------------------------------------------------------------------
@@ -3481,10 +3242,9 @@
       setTimeout(() => preloader.classList.add('is-hidden'), 1400);
       preloader.addEventListener('click', () => preloader.classList.add('is-hidden'));
 
-      // Godina u footeru + inicijalni render + provjera povratka sa Stripea
+      // Godina u footeru + inicijalni render
       document.getElementById('yearSpan').textContent = new Date().getFullYear();
       renderAll();
-      checkStripeReturnRedirect();
     })();
   </script>
 </body>

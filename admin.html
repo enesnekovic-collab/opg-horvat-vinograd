@@ -228,7 +228,7 @@
     <div class="pin-card">
       <div class="eyebrow">OPG Horvat • Privatna zona</div>
       <h1>Administracija vlasnika</h1>
-      <p>Unesite administratorski PIN za upravljanje terminima, evidencijom gostiju, Google tablicom i Stripe postavkama.</p>
+      <p>Unesite administratorski PIN za upravljanje terminima, evidencijom gostiju, Google tablicom i obavijestima.</p>
       <form id="pinForm" style="margin-top: 1.35rem; display: flex; flex-direction: column; gap: 0.85rem;">
         <input id="pinInput" type="password" class="input" placeholder="Unesite PIN (zadano: 2026)" style="text-align: center; letter-spacing: 0.25em; font-size: 1.05rem;" required />
         <div id="pinErr" style="display: none; font-size: 0.8rem; color: #fda4af;">Pogrešan PIN. Pokušajte ponovno (zadani PIN: 2026).</div>
@@ -304,7 +304,7 @@
     <section class="panel panel-pad">
       <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.15rem;">
         <div>
-          <h2 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--navy-50);">Postavke sustava (E-mail, Google Sheets, Stripe &amp; pravila)</h2>
+          <h2 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--navy-50);">Postavke sustava (E-mail, Google Sheets &amp; pravila)</h2>
           <p style="font-size: 0.82rem; color: var(--navy-300);">Ove postavke vidi samo vlasnik — javna stranica (<code>index.html</code>) ih automatski poštuje u pozadini.</p>
         </div>
         <span class="status-badge status-open" id="ownerAlertStatusBadge">
@@ -351,33 +351,12 @@
             <input type="checkbox" id="lockOnSingleBookingCheck" checked />
             <span><strong>Zaključaj cijeli termin nakon jedne prijave</strong> (kad se gost prijavi, termin postaje Zauzeto za sve ostale)</span>
           </label>
-          <label class="checkbox-row">
-            <input type="checkbox" id="requireStripePaymentCheck" checked />
-            <span><strong>Zahtijevaj Stripe plaćanje prije potvrde</strong> (termin se zaključava i šalje e-mail tek nakon uspješnog plaćanja)</span>
-          </label>
         </div>
 
         <details style="border-radius: var(--radius-sm); border: 1px solid rgba(40, 71, 124, 0.55); background: rgba(19, 30, 53, 0.45); padding: 0.75rem 1rem;">
           <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--gold-200);">
-            Stripe Payment Linkovi &amp; promjena admin PIN-a
+            Sigurnost: promjena Admin PIN-a
           </summary>
-          <p style="font-size: 0.78rem; color: var(--navy-300); margin: 0.55rem 0 0.8rem;">
-            Ako ostavite linkove prazne, koristi se ugrađeni Stripe Test Mode (kartica <code>4242 4242 4242 4242</code>). Za prave Stripe linkove postavite povratni URL na <code>https://enesnekovic-collab.github.io/opg-horvat-vinograd/?stripe_paid=1</code>.
-          </p>
-          <div class="grid-3">
-            <div class="field">
-              <label for="stripeLinkWalk">Šetnja &amp; podrum (18 €)</label>
-              <input id="stripeLinkWalk" type="url" class="input" placeholder="https://buy.stripe.com/..." />
-            </div>
-            <div class="field">
-              <label for="stripeLinkTasting">Degustacija 5 sorti (28 €)</label>
-              <input id="stripeLinkTasting" type="url" class="input" placeholder="https://buy.stripe.com/..." />
-            </div>
-            <div class="field">
-              <label for="stripeLinkSunset">Zlatni sat (35 €)</label>
-              <input id="stripeLinkSunset" type="url" class="input" placeholder="https://buy.stripe.com/..." />
-            </div>
-          </div>
           <div class="grid-2" style="margin-top: 0.85rem;">
             <div class="field">
               <label for="adminPinInput">Novi Admin PIN (trenutno zadano: 2026)</label>
@@ -439,10 +418,15 @@
     <section class="panel">
       <div class="panel-toolbar">
         <div>
-          <h2>Upravljanje terminima razgleda</h2>
-          <p>Dodajte nove datume ili uklonite postojeće termine s javnog rasporeda.</p>
+          <h2>Upravljanje terminima razgleda (do kraja 2027.)</h2>
+          <p>Filtrirajte po mjesecu, dodajte nove datume ili uklonite postojeće termine.</p>
         </div>
-        <button type="button" class="btn btn-primary" id="openNewSlotModalBtn2">+ Dodaj novi termin</button>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+          <select id="adminMonthFilter" class="input" style="width: auto; padding: 0.45rem 0.8rem;">
+            <option value="all">Svi mjeseci (2026–2027)</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="openNewSlotModalBtn2">+ Dodaj novi termin</button>
+        </div>
       </div>
       <div class="table-scroll">
         <table>
@@ -518,24 +502,33 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'opg_horvat_vineyard_v2';
+      const STORAGE_KEY = 'opg_horvat_vineyard_v3';
       const ADMIN_PIN_KEY = 'opg_horvat_admin_pin_v1';
       const ADMIN_SESSION_KEY = 'opg_horvat_admin_unlocked';
 
-      const DEFAULT_SLOTS = [
-        { id: 't1', dateISO: '2026-12-19', time: '10:00 – 11:30', program: 'Šetnja vinogradom & podrum', note: 'Uključuje vino dobrodošlice i obilazak starih bačvi', guide: 'Marko Horvat', price: 18, capacity: 12, booked: 0 },
-        { id: 't2', dateISO: '2026-12-19', time: '14:00 – 16:00', program: 'Degustacija 5 sorti + plata', note: 'Graševina, Rajnski rizling, Portugizac, Pinot crni, Pjenušac', guide: 'Ana Horvat', price: 28, capacity: 10, booked: 5 },
-        { id: 't3', dateISO: '2026-12-20', time: '10:30 – 12:30', program: 'Degustacija 5 sorti + plata', note: 'Nedjeljni podrumski program uz domaću platu', guide: 'Marko Horvat', price: 28, capacity: 12, booked: 12 },
-        { id: 't4', dateISO: '2026-12-20', time: '15:30 – 17:30', program: 'Zlatni sat na vidikovcu', note: 'Pjenušac na brijegu i topli biljni čaj ili kuhano vino', guide: 'Ana Horvat', price: 35, capacity: 8, booked: 0 },
-        { id: 't5', dateISO: '2026-12-26', time: '11:00 – 12:30', program: 'Šetnja vinogradom & podrum', note: 'Blagdanska jutarnja šetnja kroz zimske redove', guide: 'Marko Horvat', price: 18, capacity: 12, booked: 3 },
-        { id: 't6', dateISO: '2026-12-27', time: '14:00 – 16:00', program: 'Degustacija 5 sorti + plata', note: 'Obiteljsko druženje u toplom kamenom podrumu', guide: 'Ana Horvat', price: 28, capacity: 10, booked: 0 },
-        { id: 't7', dateISO: '2027-01-02', time: '15:00 – 17:00', program: 'Zlatni sat na vidikovcu', note: 'Novogodišnja tura na vidikovcu iznad vinograda', guide: 'Marko Horvat', price: 35, capacity: 10, booked: 0 }
-      ];
+      function generateDefaultSlotsThroughNextYear() {
+        const list = [];
+        const start = new Date(2026, 11, 19);
+        const end = new Date(2027, 11, 31);
+        let idx = 1;
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          const dow = d.getDay();
+          const dateISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          if (dow === 6) {
+            list.push({ id: `t${idx++}`, dateISO, time: '10:00 – 11:30', program: 'Šetnja vinogradom & podrum', note: 'Uključuje vino dobrodošlice i obilazak starih bačvi', guide: 'Marko Horvat', price: 18, capacity: 12, booked: 0 });
+            list.push({ id: `t${idx++}`, dateISO, time: '14:00 – 16:00', program: 'Degustacija 5 sorti + plata', note: 'Graševina, Rajnski rizling, Portugizac, Pinot crni, Pjenušac', guide: 'Ana Horvat', price: 28, capacity: 10, booked: dateISO === '2026-12-19' ? 5 : 0 });
+          } else if (dow === 0) {
+            list.push({ id: `t${idx++}`, dateISO, time: '15:00 – 17:00', program: 'Zlatni sat na vidikovcu', note: 'Pjenušac na vidikovcu iznad vinograda uz priču domaćina', guide: idx % 2 === 0 ? 'Ana Horvat' : 'Marko Horvat', price: 35, capacity: 10, booked: dateISO === '2026-12-20' ? 4 : 0 });
+          }
+        }
+        return list;
+      }
+
+      const DEFAULT_SLOTS = generateDefaultSlotsThroughNextYear();
 
       const DEFAULT_BOOKINGS = [
         { code: 'VIN-1048', slotId: 't2', name: 'Petra Novak', email: 'petra.novak@primjer.hr', phone: '+385 91 772 310', guests: 5, note: 'Proslava godišnjice, molimo stol bliže bačvama.', createdAt: '2026-12-13 14:40' },
-        { code: 'VIN-1055', slotId: 't3', name: 'Maja Kovačić (Grupa)', email: 'maja.k@primjer.hr', phone: '+385 99 304 511', guests: 12, note: 'Timsko druženje tvrtke, vegetarijanska plata za 3 osobe.', createdAt: '2026-12-14 16:05' },
-        { code: 'VIN-1060', slotId: 't5', name: 'Ivan & Dora Radić', email: 'ivan.radic@primjer.hr', phone: '+385 91 610 442', guests: 3, note: 'Fotografiranje u vinogradu.', createdAt: '2026-12-15 11:12' }
+        { code: 'VIN-1055', slotId: 't3', name: 'Ivan & Dora Radić', email: 'ivan.radic@primjer.hr', phone: '+385 91 610 442', guests: 4, note: 'Fotografiranje u vinogradu.', createdAt: '2026-12-15 11:12' }
       ];
 
       const DEFAULT_OWNER_NOTIFY = {
@@ -543,13 +536,7 @@
         provider: 'google_sheets',
         web3formsKey: '',
         googleSheetsUrl: 'https://script.google.com/macros/s/AKfycbzoQhtdUobwgh4TirI7-wKxnAGrXELDubnoYZm5nJAnG5FEnDYe9xaGu7mlm2Io3vWMDA/exec',
-        lockOnSingleBooking: true,
-        requireStripePayment: true,
-        stripeLinks: {
-          'Šetnja vinogradom & podrum': '',
-          'Degustacija 5 sorti + plata': '',
-          'Zlatni sat na vidikovcu': ''
-        }
+        lockOnSingleBooking: true
       };
 
       const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -594,6 +581,8 @@
       let state = loadState();
       let bookingsSlotFilterVal = 'all';
       let bookingSearch = '';
+      let adminMonthFilterVal = '2026-12';
+      const MONTHS_HR = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
 
       /* PIN Gate */
       function getSavedPin() {
@@ -666,11 +655,6 @@
         document.getElementById('web3formsKeyInput').value = cfg.web3formsKey || '';
         document.getElementById('web3formsKeyRow').style.display = cfg.provider === 'web3forms' ? 'flex' : 'none';
         document.getElementById('lockOnSingleBookingCheck').checked = cfg.lockOnSingleBooking !== false;
-        document.getElementById('requireStripePaymentCheck').checked = cfg.requireStripePayment !== false;
-        const sl = cfg.stripeLinks || {};
-        document.getElementById('stripeLinkWalk').value = sl['Šetnja vinogradom & podrum'] || '';
-        document.getElementById('stripeLinkTasting').value = sl['Degustacija 5 sorti + plata'] || '';
-        document.getElementById('stripeLinkSunset').value = sl['Zlatni sat na vidikovcu'] || '';
 
         const badge = document.getElementById('ownerAlertStatusBadge');
         badge.innerHTML = `<span class="status-dot"></span> ${escapeHtml(cfg.email || 'Nije podešeno')}`;
@@ -723,8 +707,18 @@
               </tr>`;
             }).join('');
 
-        // Slots table
-        document.getElementById('slotsTableBody').innerHTML = sortSlots(state.slots).map(s => {
+        // Admin month filter + Slots table
+        const mSel = document.getElementById('adminMonthFilter');
+        const months = [...new Set(sortSlots(state.slots).map(s => s.dateISO.slice(0, 7)))];
+        mSel.innerHTML = '<option value="all">Svi mjeseci (2026–2027)</option>' + months.map(ym => {
+          const [y, m] = ym.split('-').map(Number);
+          return `<option value="${ym}">${MONTHS_HR[m - 1]} ${y}.</option>`;
+        }).join('');
+        if ([...mSel.options].some(o => o.value === adminMonthFilterVal)) mSel.value = adminMonthFilterVal;
+        else adminMonthFilterVal = 'all';
+
+        const visibleSlots = sortSlots(state.slots).filter(s => adminMonthFilterVal === 'all' || s.dateISO.slice(0, 7) === adminMonthFilterVal);
+        document.getElementById('slotsTableBody').innerHTML = visibleSlots.map(s => {
           const d = formatCroDate(s.dateISO);
           const rem = getRemaining(s);
           const locked = rem <= 0;
@@ -755,15 +749,14 @@
           provider: document.getElementById('ownerEmailProvider').value,
           web3formsKey: document.getElementById('web3formsKeyInput').value.trim(),
           googleSheetsUrl: document.getElementById('googleSheetsUrlInput').value.trim(),
-          lockOnSingleBooking: document.getElementById('lockOnSingleBookingCheck').checked,
-          requireStripePayment: document.getElementById('requireStripePaymentCheck').checked,
-          stripeLinks: {
-            'Šetnja vinogradom & podrum': document.getElementById('stripeLinkWalk').value.trim(),
-            'Degustacija 5 sorti + plata': document.getElementById('stripeLinkTasting').value.trim(),
-            'Zlatni sat na vidikovcu': document.getElementById('stripeLinkSunset').value.trim()
-          }
+          lockOnSingleBooking: document.getElementById('lockOnSingleBookingCheck').checked
         };
       }
+
+      document.getElementById('adminMonthFilter').addEventListener('change', (e) => {
+        adminMonthFilterVal = e.target.value;
+        renderAll();
+      });
 
       document.getElementById('ownerSettingsForm').addEventListener('submit', (e) => {
         e.preventDefault();
