@@ -2130,7 +2130,7 @@
             Rezervirajte svoj termin u <span class="text-gradient-gold">vinogradu.</span>
           </h2>
           <p style="margin-top: 1.15rem; color: var(--navy-200); font-size: 1.02rem;">
-            Ispunite obrazac i vaša će se rezervacija odmah zabilježiti u tablici prijava. Plaćanje se vrši pri dolasku na imanje, a otkazivanje je jednostavno u bilo kojem trenutku.
+            Ispunite obrazac i vaša će se rezervacija odmah zabilježiti u rasporedu, a automatska e-mail potvrda stići će na vašu adresu. Plaćanje se vrši pri dolasku na imanje.
           </p>
 
           <!-- Živi pregled odabranog termina -->
@@ -2973,14 +2973,17 @@
 
         const mailtoHref = buildMailtoHref(ownerEmail, subject, bodyText);
 
-        // 0) Google Sheets Apps Script (šalje i redak u tablicu i automatski e-mail preko MailApp)
+        // 0) Google Sheets Apps Script (šalje redak u tablicu, obavijest vlasniku i potvrdu gostu)
         if (cfg.provider === 'google_sheets') {
           const sheetsRes = await syncToGoogleSheets(payload);
+          const guestNote = (!isTest && payload.booking && payload.booking.email)
+            ? ` Potvrda rezervacije poslana je i na vaš e-mail (<strong>${escapeHtml(payload.booking.email)}</strong>).`
+            : '';
           return {
             ok: sheetsRes.ok,
             level: sheetsRes.ok ? 'ok' : 'err',
             message: sheetsRes.ok
-              ? `Automatski upisano u <strong>Google Sheets</strong> i poslana e-mail obavijest na <strong>${escapeHtml(ownerEmail)}</strong>.`
+              ? `Automatski upisano u <strong>Google Sheets</strong> i poslana e-mail obavijest vlasniku (<strong>${escapeHtml(ownerEmail)}</strong>).${guestNote}`
               : `${sheetsRes.message} <a href="${mailtoHref}" style="color: var(--gold-300); text-decoration: underline;">Otvori e-mail nacrt →</a>`,
             mailtoHref,
             handledSheets: true
